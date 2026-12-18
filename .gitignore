@@ -1,0 +1,69 @@
+
+# ==============================
+# ENVIRONMENT VARIABLES & SECRETS
+# ==============================
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# ==============================
+# PYTHON / DJANGO BACKEND
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# ==============================
+# NODE / NEXT.JS FRONTEND
+# ==============================
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ==============================
+# GENERATED FILES
+# ==============================
+*.mp4
+*.mov
+*.avi
+*.wav
+*.mp3
+*.srt
+*.vtt
+*.tmp
+
+# ==============================
+# EDITORS / OPERATING SYSTEM
+# ==============================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tsbuildinfo

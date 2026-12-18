@@ -1,0 +1,5 @@
+# Heavy AI dependencies, installed on worker images only.
+faster-whisper>=1.0
+piper-tts>=1.2
+# Optional multi-speaker diarization (needs HF_TOKEN + accepted model licence):
+# pyannote.audio>=3.1

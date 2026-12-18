@@ -1,0 +1,53 @@
+x-backend: &backend
+  build: {context: ./backend, args: {WITH_AI: "1"}}
+  env_file: .env
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DATABASE_URL: postgres://avt:${POSTGRES_PASSWORD}@postgres:5432/avt
+    REDIS_URL: redis://redis:6379/0
+    S3_ENDPOINT_URL: http://minio:9000
+    S3_BUCKET: avt-media
+    S3_ACCESS_KEY: ${MINIO_ROOT_USER}
+    S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+    SECURE_SSL_REDIRECT: "false"
+    AUTH_COOKIE_SECURE: "false"   # local HTTP only; keep true behind HTTPS
+  depends_on: [postgres, redis, minio]
+  volumes: ["piper-voices:/opt/piper-voices", "hf-cache:/home/app/.cache"]
+
+services:
+  postgres:
+    image: postgres:16
+    environment: {POSTGRES_DB: avt, POSTGRES_USER: avt, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+  redis:
+    image: redis:7
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment: {MINIO_ROOT_USER: "${MINIO_ROOT_USER}", MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD}"}
+    volumes: ["miniodata:/data"]
+    ports: ["9001:9001"]
+  minio-init:
+    image: minio/mc
+    depends_on: [minio]
+    entrypoint: >
+      /bin/sh -c "sleep 3; mc alias set m http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD}; mc mb -p m/avt-media; exit 0"
+    environment: {MINIO_ROOT_USER: "${MINIO_ROOT_USER}", MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD}"}
+  api:
+    <<: *backend
+    command: sh -c "python manage.py migrate && gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 2 --threads 8 --timeout 120"
+    ports: ["8000:8000"]
+  worker-cpu:
+    <<: *backend
+    command: celery -A config worker -Q cpu -c 2 -l info
+  worker-gpu:
+    <<: *backend
+    command: celery -A config worker -Q gpu -c 1 -l info
+    # For NVIDIA GPUs: add `deploy.resources.reservations.devices` (driver: nvidia) and set WHISPER_DEVICE=cuda.
+  web:
+    build: ./frontend
+    environment: {API_ORIGIN: "http://api:8000"}
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes: {pgdata: {}, miniodata: {}, piper-voices: {}, hf-cache: {}}

@@ -1,0 +1,5 @@
+__pycache__/
+media_files/
+staticfiles/
+*.sqlite3
+.env
